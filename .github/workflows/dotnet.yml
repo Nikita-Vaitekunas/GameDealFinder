@@ -5,7 +5,12 @@ on:
     branches: [ "main" ]
   pull_request:
     branches: [ "main" ]
-
+    
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+  
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -25,4 +30,36 @@ jobs:
 
     - name: Build project
       run: dotnet build GameDealFinder.slnx --no-restore --configuration Release
+      working-directory: GameDealFinder 
+      
+    - name: Publish Blazor app
+      run: dotnet publish GameDealFinder/GameDealFinder.csproj --configuration Release --no-restore
       working-directory: GameDealFinder
+
+    - name: Prepare files for GitHub Pages
+      run: |
+        cp GameDealFinder/bin/Release/net10.0/publish/wwwroot/index.html GameDealFinder/bin/Release/net10.0/publish/wwwroot/404.html
+        touch GameDealFinder/bin/Release/net10.0/publish/wwwroot/.nojekyll
+      working-directory: GameDealFinder
+
+    - name: Configure GitHub Pages
+      uses: actions/configure-pages@v5
+
+    - name: Upload website
+      uses: actions/upload-pages-artifact@v4
+      with:
+        path: GameDealFinder/GameDealFinder/bin/Release/net10.0/publish/wwwroot
+
+  deploy:
+    if: github.event_name == 'push'
+    needs: build
+    runs-on: ubuntu-latest
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+    - name: Deploy to GitHub Pages
+      id: deployment
+      uses: actions/deploy-pages@v4
