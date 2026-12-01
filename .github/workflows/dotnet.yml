@@ -1,3 +1,4 @@
+# GameDealFinder deployment workflow
 name: GameDealFinder CI
 
 on:
